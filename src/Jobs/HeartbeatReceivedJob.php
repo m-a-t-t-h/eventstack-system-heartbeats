@@ -1,12 +1,11 @@
 <?php namespace Matth\EventStack\System\Heartbeats\Jobs;
 
-use App\Models\Host;
-use App\Events\HeartbeatEvent;
+use Matth\EventStack\Models\Host;
 use Matth\EventStack\DTOs\MagicGuids;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Matth\EventStack\Services\Common\RabbitMqLog;
-use App\Components\Heartbeats\Jobs\NewHostHeartbeatJob;
+use Matth\EventStack\System\Heartbeats\Events\HeartbeatEvent;
 
 /**
  * Hand off heartbeat processing to a job
@@ -34,21 +33,20 @@ class HeartbeatReceivedJob implements ShouldQueue
 
     public function handle(): void
     {
-        $hostModel = Host::where("hostname", $this->hostname)->first();
-        if ($hostModel) {
+        if ($hostModel = Host::where("hostname", $this->hostname)->first()) {
             $hostModel->last_seen  = date("Y-m-d H:i:s");
             $hostModel->uptime     = $this->uptime;
             $hostModel->loadavg_1m = $this->loadavg_1m;
             $hostModel->ip_addr    = $this->ip_addr;
             $hostModel->save();
 
-           // RabbitMqLog::text(guid: MagicGuids::HEARTBEAT_RECEIVED, msg: json_encode(["msg" => "Heartbeat from {$this->hostname}"]));
+            // ---- Broadcast to the UI
+            //
             event(new HeartbeatEvent($hostModel, $this->timestamp));
 
         } else {
             RabbitMqLog::text(guid: MagicGuids::HEARTBEAT_RECEIVED_NEW_DRONE, msg: "NewDroneJoinedTheCollective: Heartbeat from {$this->hostname}");
             NewHostHeartbeatJob::dispatch($this->hostname, $this->uptime, $this->loadavg_1m, $this->ip_addr);//->onQueue("heartbeats");
         }
-
     }
 }

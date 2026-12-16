@@ -6,6 +6,7 @@ use Matth\EventStack\DTOs\EventStackEvent;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Matth\EventStack\Services\Common\RabbitMq\RabbitMQ;
 use Matth\EventStack\System\Heartbeats\DTO\HeartbeatDTO;
+use Matth\EventStack\Services\Common\EventStack\EventStack;
 
 /**
  *
@@ -20,7 +21,7 @@ class GenerateHeartbeatPulse implements ShouldQueue
 
     public function __construct()
     {
-        $this->hostname = RabbitMQ::hostname();
+        $this->hostname = EventStack::hostname();
 
         // ---- Calculate string representation of uptime
         //

@@ -1,4 +1,4 @@
-<?php namespace Matth\EventStack\Bridge\WebSocketBroadcast\Events;
+<?php namespace Matth\EventStack\System\Heartbeats\Events;
 
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Broadcasting\PrivateChannel;

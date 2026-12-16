@@ -1,7 +1,6 @@
 <?php namespace Matth\EventStack\System\Heartbeats\Jobs;
 
-use App\Models\Host;
-use App\Events\NewHostDiscovered;
+use Matth\EventStack\Models\Host;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Matth\EventStack\Services\Common\RabbitMqLog;
