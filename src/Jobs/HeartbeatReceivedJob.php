@@ -1,10 +1,10 @@
 <?php namespace Matth\EventStack\System\Heartbeats\Jobs;
 
-use Matth\EventStack\Models\Host;
-use Matth\EventStack\DTOs\MagicGuids;
+use Matth\EventStack\Common\Models\Host;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
-use Matth\EventStack\Services\Common\RabbitMqLog;
+use Matth\EventStack\Common\DTO\HeartbeatDTO;
+use Matth\EventStack\Common\Services\RabbitMqLog;
 use Matth\EventStack\System\Heartbeats\Events\HeartbeatEvent;
 
 /**
@@ -16,37 +16,62 @@ class HeartbeatReceivedJob implements ShouldQueue
 {
     use Queueable;
 
-    public string $timestamp;
-    public string $hostname;
-    public string $uptime;
-    public string $loadavg_1m;
-    public string $ip_addr;
+    public HeartbeatDTO $dto;
+    public string       $hostname;
+    public string       $timestamp;
 
     public function __construct($hostname, array $stats, string $timestamp)
     {
-        $this->timestamp = $timestamp;
-        $this->hostname   = $hostname;
-        $this->uptime     = $stats["uptime"];
-        $this->loadavg_1m = $stats["loadavg_1m"];
-        $this->ip_addr    = $stats["ip_addr"];
+        \Log::debug(__METHOD__);
+        $this->dto = new HeartbeatDTO();
+
+        // ---- Guard against empty packets, being generated from ... somewhere
+        //
+        if ("{}" === json_encode($this->dto)) return;
+
+        $this->timestamp       = $timestamp;
+        $this->hostname        = $hostname;
+        $this->dto->uptime_str = $stats["uptime_str"] ?? "";
+        $this->dto->uptime_raw = $stats["uptime_raw"] ?? -1;
+        $this->dto->load_1m    = $stats["load_1m"];
+        $this->dto->load_5m    = $stats["load_5m"];
+        $this->dto->load_15m   = $stats["load_15m"];
+        $this->dto->mem_total  = $stats["mem_total"];
+        $this->dto->mem_free   = $stats["mem_free"];
+        $this->dto->ip_addr    = $stats["ip_addr"];
+        $this->dto->last_seen  = date("Y-m-d H:i:s");
     }
 
     public function handle(): void
     {
+        if (!isset($this->hostname)) return;
+
         if ($hostModel = Host::where("hostname", $this->hostname)->first()) {
+
+            // ---- Heartbeat from an existing drone
+            //
             $hostModel->last_seen  = date("Y-m-d H:i:s");
-            $hostModel->uptime     = $this->uptime;
-            $hostModel->loadavg_1m = $this->loadavg_1m;
-            $hostModel->ip_addr    = $this->ip_addr;
+            $hostModel->uptime_raw = $this->dto->uptime_raw;
+            $hostModel->uptime_str = $this->dto->uptime_str;
+            $hostModel->load_1m    = $this->dto->load_1m;
+            $hostModel->load_5m    = $this->dto->load_5m;
+            $hostModel->load_15m   = $this->dto->load_15m;
+            $hostModel->mem_total  = $this->dto->mem_total;
+            $hostModel->mem_free   = $this->dto->mem_free;
+            $hostModel->ip_addr    = $this->dto->ip_addr;
             $hostModel->save();
 
             // ---- Broadcast to the UI
             //
             event(new HeartbeatEvent($hostModel, $this->timestamp));
+            RabbitMqLog::text(guid: \Matth\EventStack\System\Heartbeats\HeartbeatGuids::HEARTBEAT, msg: "Heartbeat from {$this->hostname}");
 
         } else {
-            RabbitMqLog::text(guid: MagicGuids::HEARTBEAT_RECEIVED_NEW_DRONE, msg: "NewDroneJoinedTheCollective: Heartbeat from {$this->hostname}");
-            NewHostHeartbeatJob::dispatch($this->hostname, $this->uptime, $this->loadavg_1m, $this->ip_addr);//->onQueue("heartbeats");
+
+            // ---- Heartbeat from a new drone
+            //
+            RabbitMqLog::text(guid: \Matth\EventStack\System\Heartbeats\HeartbeatGuids::HEARTBEAT_RECEIVED_NEW_DRONE, msg: "NewDroneJoinedTheCollective: Heartbeat from {$this->hostname}");
+            NewHostDiscoveredJob::dispatch($this->hostname, $this->timestamp, $this->dto);
         }
     }
 }

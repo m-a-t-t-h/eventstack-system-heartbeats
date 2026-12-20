@@ -1,6 +1,6 @@
 <?php namespace Matth\EventStack\System\Heartbeats\Events;
 
-use \Matth\EventStack\Models\Host;
+use Matth\EventStack\Common\Models\Host;
 
 class HeartbeatEvent extends WebsocketMessage
 {
