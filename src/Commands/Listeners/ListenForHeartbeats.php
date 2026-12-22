@@ -34,14 +34,14 @@ class ListenForHeartbeats extends ArtisanListener
     {
         EventStack::redirectLogging($this->service_name, function () {
             $hostname = trim(`hostname`);
-            EventStack::logServiceStartup(HeartbeatGuids::HEARTBEAT_LISTENER_STARTING, $this->service_name, EventStack::SERVICESTARTUP_INIT, $hostname);
+            EventStack::logServiceStatus(HeartbeatGuids::HEARTBEAT_LISTENER_STARTING, $this->service_name, EventStack::SERVICESTARTUP_INIT, $hostname);
 
             try {
                 $this->hostname = EventStack::hostname();
                 $this->stream   = $this->option("stream");
                 $this->source   = new Stream($this->stream);
                 // this is done in the event loop to avoid duplicate logging
-                //EventStack::logServiceStartup(self::SERVICE_GUID, $this->service_name, EventStack::SERVICESTARTUP, hostname: $hostname);
+                //EventStack::logServiceStatus(self::SERVICE_GUID, $this->service_name, EventStack::SERVICESTARTUP, hostname: $hostname);
                 $this->eventloop();
             }
 
@@ -51,7 +51,7 @@ class ListenForHeartbeats extends ArtisanListener
 
             catch (Throwable $e) {
                 $this->warn($e->getMessage() . " in " . $e->getFile() . ":" . $e->getLine());
-                EventStack::logServiceStartupFailure(self::SERVICE_GUID, $this->service_name, $e, hostname: $hostname);
+                EventStack::logServiceStatusFailure(self::SERVICE_GUID, $this->service_name, $e, hostname: $hostname);
             }
         });
     }
@@ -66,7 +66,7 @@ class ListenForHeartbeats extends ArtisanListener
         $handleShutdown = function (int $signal) use (&$shutdownRequested, $hostname): void {
             $shutdownRequested = TRUE;
             print "SHUTTING DOWN\n";
-            EventStack::logServiceStartup(HeartbeatGuids::HEARTBEAT_LISTENER, $this->service_name, "ShuttingDown", $hostname);
+            EventStack::logServiceStatus(HeartbeatGuids::HEARTBEAT_LISTENER, $this->service_name, "ShuttingDown", $hostname);
         };
 
         pcntl_async_signals(TRUE);
@@ -77,7 +77,7 @@ class ListenForHeartbeats extends ArtisanListener
             $ts = microtime(TRUE);
 
             $this->assertThat($this->service_name, self::SERVICE_GUID)->CanRunOn($hostname);
-            EventStack::logServiceStartup(HeartbeatGuids::HEARTBEAT_LISTENER_STARTED, $this->service_name, "started", $hostname);
+            EventStack::logServiceStatus(HeartbeatGuids::HEARTBEAT_LISTENER_STARTED, $this->service_name, "started", $hostname);
             print date("H:i:s") . " " . $this->service_name . " starting pid [" . posix_getpid() . "]\n";
 
             $this->source->listen(function ($payload, $headers) use ($hostname) {
@@ -87,12 +87,12 @@ class ListenForHeartbeats extends ArtisanListener
                 }
             }, timeout: 5, invocation_id: ++$invocation_id);
 
-            EventStack::logServiceStartup(HeartbeatGuids::HEARTBEAT_RESTARTING, $this->service_name, EventStack::STATUS_RELOADING, $hostname);
+            EventStack::logServiceStatus(HeartbeatGuids::HEARTBEAT_RESTARTING, $this->service_name, EventStack::STATUS_RELOADING, $hostname);
 
             print "Loop completed after " . (microtime(TRUE) - $ts) . "s\n";
         }
 
-        EventStack::logServiceStartup(HeartbeatGuids::HEARTBEAT_LISTENER, $this->service_name, "ShutDown", $hostname);
+        EventStack::logServiceStatus(HeartbeatGuids::HEARTBEAT_LISTENER, $this->service_name, "ShutDown", $hostname);
     }
 
     public function init() {}
