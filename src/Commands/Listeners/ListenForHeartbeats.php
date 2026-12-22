@@ -14,6 +14,7 @@ use Matth\EventStack\Common\Exceptions\InvalidPlacementException;
 /**
  * Listen for HEARTBEAT guids on s-eventstack-logs and generate a corresponding HeartbeatReceveivedJob
  */
+
 #[Signature('eventstack:listen:for-heartbeats {--stream=s-eventstack-logs}')]
 class ListenForHeartbeats extends ArtisanListener
 {
@@ -93,4 +94,8 @@ class ListenForHeartbeats extends ArtisanListener
 
         EventStack::logServiceStartup(HeartbeatGuids::HEARTBEAT_LISTENER, $this->service_name, "ShutDown", $hostname);
     }
+
+    public function init() {}
+
+    public function onMessage(array $headers, mixed $payload, string $hostname) {}
 }

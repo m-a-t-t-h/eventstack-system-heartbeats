@@ -26,7 +26,8 @@
     "php":                         "^8.5",
     "vlucas/phpdotenv":            "^5.8",
     "comlaude/laravel-amqp":       "^2.3",
-    "m-a-t-t-h/eventstack-common": "*"
+    "m-a-t-t-h/eventstack-common": "*",
+    "ext-pcntl":                   "*"
   },
   "extra":             {
     "laravel": {

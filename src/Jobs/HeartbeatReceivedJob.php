@@ -22,7 +22,6 @@ class HeartbeatReceivedJob implements ShouldQueue
 
     public function __construct($hostname, array $stats, string $timestamp)
     {
-        \Log::debug(__METHOD__);
         $this->dto = new HeartbeatDTO();
 
         // ---- Guard against empty packets, being generated from ... somewhere
@@ -67,7 +66,6 @@ class HeartbeatReceivedJob implements ShouldQueue
             RabbitMqLog::text(guid: \Matth\EventStack\System\Heartbeats\HeartbeatGuids::HEARTBEAT, msg: "Heartbeat from {$this->hostname}");
 
         } else {
-
             // ---- Heartbeat from a new drone
             //
             RabbitMqLog::text(guid: \Matth\EventStack\System\Heartbeats\HeartbeatGuids::HEARTBEAT_RECEIVED_NEW_DRONE, msg: "NewDroneJoinedTheCollective: Heartbeat from {$this->hostname}");

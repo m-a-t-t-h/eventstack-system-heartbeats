@@ -15,4 +15,7 @@ class HeartbeatGuids extends MagicGuids
     public const HEARTBEAT                    = "01a256e1-06bd-72eb-8001-AE-AE-AE-AnE";
     public const HEARTBEAT_RECEIVED           = "01a256e1-06bd-72eb-8001-000000000004";
     public const HEARTBEAT_RECEIVED_NEW_DRONE = "01a256e1-06bd-72eb-8001-100000000005";
+
+    public const SERVICE_STATUS = "01a256e1-06bd-72eb-8001-200000000000"; // for now, a subtype of heartbeat
+
 }
