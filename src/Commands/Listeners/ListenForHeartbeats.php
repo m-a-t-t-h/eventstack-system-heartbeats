@@ -8,29 +8,27 @@ use Matth\EventStack\Common\Services\UsesRabbitMq;
 use Matth\EventStack\Common\Services\ArtisanListener;
 use Matth\EventStack\Common\Services\RabbitMq\Stream;
 use Matth\EventStack\System\Heartbeats\HeartbeatGuids;
+use Matth\EventStack\Common\Jobs\GenerateHeartbeatJob;
 use Matth\EventStack\System\Heartbeats\Jobs\HeartbeatReceivedJob;
 use Matth\EventStack\Common\Exceptions\InvalidPlacementException;
 
 /**
  * Listen for HEARTBEAT guids on s-eventstack-logs and generate a corresponding HeartbeatReceveivedJob
  */
-
-#[Signature('eventstack:listen:for-heartbeats {--stream=s-eventstack-logs}')]
 class ListenForHeartbeats extends ArtisanListener
 {
     use UsesRabbitMq;
 
-//  public const LOOP_TIMEOUT = \Matth\EventStack\Common\Services\EventStack::LOOP_INTERVAL;
-    public const LOOP_TIMEOUT = 45;
-
+    protected $signature = "eventstack:listen:for-heartbeats {--stream=s-eventstack-logs} {--timeout=20}";
+    //
     public const SERVICE_GUID = HeartbeatGuids::HEARTBEAT_LISTENER;
-    public string $service_name = "heartbeats";
+    public string $service_name = "heartbeat-listener";
     //
     public string $hostname;
     public string $stream;
     public Stream $source;
 
-    public function handle()
+    public function _handle()
     {
         EventStack::redirectLogging($this->service_name, function () {
             $hostname = trim(`hostname`);
@@ -56,7 +54,7 @@ class ListenForHeartbeats extends ArtisanListener
         });
     }
 
-    private function eventloop()
+    private function _eventloop()
     {
         $shutdownRequested = FALSE;
         $invocation_id     = 0;
@@ -95,7 +93,30 @@ class ListenForHeartbeats extends ArtisanListener
         EventStack::logServiceStatus(HeartbeatGuids::HEARTBEAT_LISTENER, $this->service_name, "ShutDown", $hostname);
     }
 
-    public function init() {}
+    public function init()
+    {
+        print __METHOD__ . "\n";
+        $this->hostname = EventStack::hostname();
+        $this->stream   = $this->option("stream");
+        $this->source   = new Stream($this->stream);
+    }
 
-    public function onMessage(array $headers, mixed $payload, string $hostname) {}
+    protected function onLoopRestart(): bool
+    {
+        print __METHOD__ . "\n";
+
+        self::printpid("{$this->service_name} running for {$this->listen_timeout}s");
+
+        return FALSE;
+    }
+
+    public function onMessage(array $headers, mixed $payload, string $hostname)
+    {
+        print __METHOD__ . "\n";
+
+        if (array_key_exists("guid", $headers) && $headers["guid"] === HeartbeatGuids::HEARTBEAT) {
+            Log::info("Dispatching HeartbeatReceivedJob for heartbeat from " . $headers["hostname"]);
+            HeartbeatReceivedJob::dispatch($headers["hostname"], $payload, $headers["timestamp_str"]);//->onQueue("heartbeats");
+        }
+    }
 }
