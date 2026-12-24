@@ -95,7 +95,6 @@ class ListenForHeartbeats extends ArtisanListener
 
     public function init()
     {
-        print __METHOD__ . "\n";
         $this->hostname = EventStack::hostname();
         $this->stream   = $this->option("stream");
         $this->source   = new Stream($this->stream);
@@ -103,8 +102,6 @@ class ListenForHeartbeats extends ArtisanListener
 
     protected function onLoopRestart(): bool
     {
-        print __METHOD__ . "\n";
-
         self::printpid("{$this->service_name} running for {$this->listen_timeout}s");
 
         return FALSE;
@@ -112,8 +109,6 @@ class ListenForHeartbeats extends ArtisanListener
 
     public function onMessage(array $headers, mixed $payload, string $hostname)
     {
-        print __METHOD__ . "\n";
-
         if (array_key_exists("guid", $headers) && $headers["guid"] === HeartbeatGuids::HEARTBEAT) {
             Log::info("Dispatching HeartbeatReceivedJob for heartbeat from " . $headers["hostname"]);
             HeartbeatReceivedJob::dispatch($headers["hostname"], $payload, $headers["timestamp_str"]);//->onQueue("heartbeats");
