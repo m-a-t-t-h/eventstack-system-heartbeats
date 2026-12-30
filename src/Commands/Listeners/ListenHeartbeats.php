@@ -32,15 +32,13 @@ class ListenHeartbeats extends ArtisanListener
 
     protected function onLoopRestart(): bool
     {
-        self::printpid("{$this->service_name} running for {$this->listen_timeout}s");
-
         return FALSE;
     }
 
     public function onMessage(array $headers, mixed $payload, string $hostname)
     {
         if (array_key_exists("guid", $headers) && $headers["guid"] === HeartbeatGuids::HEARTBEAT) {
-            HeartbeatReceivedJob::dispatch($headers["hostname"], $payload, $headers["timestamp_str"]);//->onQueue("heartbeats");
+            HeartbeatReceivedJob::dispatch($headers, $payload);//->onQueue("heartbeats");
         }
     }
 }

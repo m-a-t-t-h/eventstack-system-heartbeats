@@ -1,24 +1,26 @@
 <?php namespace Matth\EventStack\System\Heartbeats\Events;
 
 use Matth\EventStack\Common\Models\Host;
+use Matth\EventStack\System\Heartbeats\HeartbeatGuids;
 
 class HeartbeatEvent extends WebsocketMessage
 {
-    public Host   $host;
-    public string $timestamp;
+    public Host  $host;
+    public array $headers;
 
-    public function __construct(Host $host, string $timestamp)
+    public function __construct(array $headers, Host $host)
     {
-        $this->host      = $host;
-        $this->timestamp = $timestamp;
+        $this->headers = $headers;
+        $this->host    = $host;
     }
 
     public function broadcastWith(): array
     {
         return [
-            'text'      => "Heartbeat from " . $this->host,
-            "host"      => $this->host,
-            "timestamp" => $this->timestamp,
+            "hostname" => $this->hostname,
+            "payload"  => $this->host,
+            "headers"  => $this->headers,
+            "job_guid" => HeartbeatGuids::HEARTBEAT
         ];
     }
 

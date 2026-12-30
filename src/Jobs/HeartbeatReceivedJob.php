@@ -19,17 +19,19 @@ class HeartbeatReceivedJob implements ShouldQueue
     public HeartbeatDTO $dto;
     public string       $hostname;
     public string       $timestamp;
+    public array        $headers;
 
-    public function __construct($hostname, array $stats, string $timestamp)
+    public function __construct(array $headers, array $stats)
     {
         $this->dto = new HeartbeatDTO();
+        $this->headers = $headers;
 
         // ---- Guard against empty packets, being generated from ... somewhere
         //
         if ("{}" === json_encode($this->dto)) return;
 
-        $this->timestamp       = $timestamp;
-        $this->hostname        = $hostname;
+        $this->timestamp       = $headers["timestamp"];
+        $this->hostname        = $headers["hostname"];
         $this->dto->uptime_str = $stats["uptime_str"] ?? "";
         $this->dto->uptime_raw = $stats["uptime_raw"] ?? -1;
         $this->dto->load_1m    = $stats["load_1m"];
@@ -38,7 +40,7 @@ class HeartbeatReceivedJob implements ShouldQueue
         $this->dto->mem_total  = $stats["mem_total"];
         $this->dto->mem_free   = $stats["mem_free"];
         $this->dto->ip_addr    = $stats["ip_addr"];
-        $this->dto->last_seen  = date("Y-m-d H:i:s");
+        $this->dto->last_seen  = $headers["timestamp"];
     }
 
     public function handle(): void
@@ -62,13 +64,11 @@ class HeartbeatReceivedJob implements ShouldQueue
 
             // ---- Broadcast to the UI
             //
-            event(new HeartbeatEvent($hostModel, $this->timestamp));
-            RabbitMqLog::text(guid: \Matth\EventStack\System\Heartbeats\HeartbeatGuids::HEARTBEAT, msg: "Heartbeat from {$this->hostname}");
+            event(new HeartbeatEvent($this->headers, $hostModel));
 
         } else {
             // ---- Heartbeat from a new drone
             //
-            RabbitMqLog::text(guid: \Matth\EventStack\System\Heartbeats\HeartbeatGuids::HEARTBEAT_RECEIVED_NEW_DRONE, msg: "NewDroneJoinedTheCollective: Heartbeat from {$this->hostname}");
             NewHostDiscoveredJob::dispatch($this->hostname, $this->timestamp, $this->dto);
         }
     }
